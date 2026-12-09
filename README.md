@@ -1,4 +1,4 @@
-# Fuseji(伏せ字) v0.3.0
+# Fuseji(伏せ字) v0.3.1
 
 生成AIに相談する前に、CSVの**項目名とデータをトークンに置き換える**デスクトップアプリです。AIの回答を貼り付けると、元の名前とデータに戻します。データベースへの接続はしません。CSVファイルを登録して使います。
 
@@ -81,6 +81,7 @@ ruff check .
 
 ## 変更履歴
 
+- v0.3.1: exe起動時の ImportError を修正した（PyInstaller が `__main__.py` を親パッケージなしで実行するため、相対インポートが失敗していた）。
 - v0.3.0: DB接続をやめ、CSV登録型にした。exe化の準備（PyInstaller、GitHub Actions）を追加した。
 - v0.2.2: Windowsの保護機能で起動できない問題に対処した。
 - v0.2.0: DBサーバー（SQL Server / PostgreSQL / MySQL）に対応した。

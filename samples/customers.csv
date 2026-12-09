@@ -1,0 +1,4 @@
+customer_id,customer_name,email,amount
+1,見本 太郎,taro@example.com,120000
+2,試験 花子,hanako@example.com,30000
+3,Pat O'Sample,pat@example.com,450000

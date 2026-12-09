@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 from threading import Event
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor, QGuiApplication, QSyntaxHighlighter, QTextCharFormat
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 
 from .background import run_in_background
 from .csv_source import CsvDatabase
-from .database import Database, schema_text
+from .database import Database
 from .sample import SAMPLE_QUESTION, create_sample_csvs
 from .session import Cancelled, Session
 from .vault import TOKEN_RE
@@ -77,6 +77,20 @@ class TokenHighlighter(QSyntaxHighlighter):
         for match in TOKEN_RE.finditer(text):
             start = len(text[: match.start()].encode("utf-16-le")) // 2
             self.setFormat(start, len(match.group()), self._format)
+
+
+class PasteEditor(QPlainTextEdit):
+    """「元の文」用の入力欄。ペーストしたら自動で伏せ字化する。
+
+    Ctrl+V / Shift+Insert も右クリックメニューの「貼り付け」も、
+    すべて QPlainTextEdit.paste() を通るので、ここで拾える。
+    """
+
+    pasted = Signal()
+
+    def paste(self) -> None:  # noqa: N802 (Qtの命名)
+        super().paste()
+        self.pasted.emit()
 
 
 def _heading(text: str) -> QLabel:
@@ -159,20 +173,19 @@ class MainWindow(QMainWindow):
         return panel
 
     def _build_workspace(self) -> QWidget:
-        self.source = _editor("AIに聞きたいこと、SQL、データなどを貼り付け")
-        self.hidden = _editor("トークン化した文がここに出ます", read_only=True)
+        self.source = PasteEditor()
+        self.source.setPlaceholderText("AIに聞きたいこと、SQL、データなどを貼り付け")
+        self.source.setTabChangesFocus(True)
+        self.source.pasted.connect(self._on_source_pasted)
+        self.hidden = _editor("伏せ字にした文がここに出ます", read_only=True)
         self.answer = _editor("AIの回答を貼り付け")
         self.restored = _editor("元の名前とデータに戻した文がここに出ます", read_only=True)
         self._highlighters = [TokenHighlighter(e.document()) for e in (self.hidden, self.answer)]
 
-        self.tokenize_button = _button("トークン化", self.tokenize, primary=True)
-        self.schema_button = _button("テーブル定義を挿入", self.insert_schema)
-        self.schema_button.setToolTip(
-            "左の一覧で行を選ぶと、そのテーブルだけを挿入します(Ctrlで複数選択)"
-        )
+        self.tokenize_button = _button("伏せ字にする", self.tokenize, primary=True)
         self.word_button = _button("選択した語も隠す", self.hide_selection)
         self.copy_hidden = _button("コピー", lambda: self._copy(self.hidden))
-        self.restore_button = _button("復元", self.restore, primary=True)
+        self.restore_button = _button("元に戻す", self.restore, primary=True)
         self.copy_restored = _button("コピー", lambda: self._copy(self.restored))
         self.hidden_status = QLabel()
         self.restored_status = QLabel()
@@ -190,12 +203,12 @@ class MainWindow(QMainWindow):
         grid.addWidget(self.source, 1, 0)
         grid.addWidget(self.hidden, 1, 1)
         grid.addLayout(
-            _row(self.tokenize_button, self.schema_button, self.word_button), 2, 0
+            _row(self.tokenize_button, self.word_button), 2, 0
         )
         grid.addLayout(_row(self.copy_hidden), 2, 1)
         grid.addWidget(self.hidden_status, 3, 0, 1, 2)
         grid.addWidget(_heading("3. AIの回答"), 4, 0)
-        grid.addWidget(_heading("4. 復元した回答"), 4, 1)
+        grid.addWidget(_heading("4. 元に戻した回答"), 4, 1)
         grid.addWidget(self.answer, 5, 0)
         grid.addWidget(self.restored, 5, 1)
         grid.addLayout(_row(self.restore_button), 6, 0)
@@ -296,7 +309,7 @@ class MainWindow(QMainWindow):
         answer = QMessageBox.question(
             self,
             "登録の切り替え",
-            "登録し直すと対応表が消え、これまでのAIの回答は復元できなくなります。続けますか?",
+            "登録し直すと対応表が消え、これまでのAIの回答は元に戻せなくなります。続けますか?",
         )
         return answer == QMessageBox.StandardButton.Yes
 
@@ -374,7 +387,7 @@ class MainWindow(QMainWindow):
         self.hidden.setPlainText(result.text)
         self.copy_hidden.setEnabled(bool(result.text))
         message = (
-            f"{result.replaced}か所を置き換えました。"
+            f"{result.replaced}か所を伏せ字にしました。"
             "渡す前に、残っている機密がないか確認してください。"
         )
         truncated = session.truncated_columns
@@ -393,15 +406,10 @@ class MainWindow(QMainWindow):
         result = self.session.restore(self.answer.toPlainText())
         self.restored.setPlainText(result.text)
         self.copy_restored.setEnabled(bool(result.text))
-        message = f"{result.restored}か所を復元しました。"
+        message = f"{result.restored}か所を元に戻しました。"
         if result.unknown:
             message += f" 対応表にないため戻せないトークン: {', '.join(result.unknown)}"
         self._status(self.restored_status, message, warning=bool(result.unknown))
-
-    def insert_schema(self) -> None:
-        selected = {(i.parent() or i).text(NAME) for i in self.tree.selectedItems()}
-        schema = schema_text(self.session.database, selected)
-        self.source.textCursor().insertText(schema + "\n\n")
 
     def hide_selection(self) -> None:
         word = self.source.textCursor().selectedText().replace(" ", "\n").strip()
@@ -413,6 +421,12 @@ class MainWindow(QMainWindow):
 
     # ---- 補助 ----
 
+    def _on_source_pasted(self) -> None:
+        """ペースト直後に自動で伏せ字化する。CSV未登録なら何もしない。"""
+        if self.session is None or not self.source.toPlainText().strip():
+            return
+        self.tokenize()
+
     def _run(self, message: str, work: Callable, cancel: Event | None = None):
         self._busy = True
         try:
@@ -422,7 +436,7 @@ class MainWindow(QMainWindow):
 
     def _set_connected(self, connected: bool) -> None:
         for button in (
-            self.tokenize_button, self.schema_button, self.word_button, self.restore_button,
+            self.tokenize_button, self.word_button, self.restore_button,
         ):  # fmt: skip
             button.setEnabled(connected)
 

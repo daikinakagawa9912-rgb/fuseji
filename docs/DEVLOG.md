@@ -108,3 +108,9 @@ OneDriveの中に展開されていたこともわかり、ライブラリの置
 - CSV読み込みとトークン化・復元の単体テストを追加し、pytestで確認した（画面テストはPySide6がない環境ではスキップ）。
 - Windowsでのexeの実ビルドと起動確認は未実施。GitHub Actionsでのビルド結果を確認する必要がある。
 - BOOTHの価格は未決定。掲載文の下書きは `booth/` に用意した。
+
+## 2026-12-09: v0.3.1 — exe起動時の ImportError を修正
+
+- v0.3.0 の exe をWindowsで開くと `ImportError: attempted relative import with no known parent package` が出た。原因は `fuseji.spec` が `src/fuseji/__main__.py` をエントリーポイントにしており、PyInstaller がこれを親パッケージなしのトップレベルスクリプトとして実行するため、`from .app import main` が失敗していた。
+- `__main__.py` を修正し、相対インポートに失敗した場合は `from fuseji.app import main` にフォールバックするようにした。`python -m fuseji`（run.bat / run.sh）でも exe でも動く。
+- スクリプトとして実行した場合（`PYTHONPATH=src python src/fuseji/__main__.py`、offscreen）でも起動することを確認した。pytest も再実行して確認した。

@@ -1,13 +1,13 @@
 # exe化の手順（Windows）
 
-Fuseji 0.3.2 は Python が入っていないPCでも使えるよう、exe化して配布します。
+Fuseji 0.3.3 は Python が入っていないPCでも使えるよう、exe化して配布します。
 exeのビルドは Windows でのみ行います（Linux/macOSではビルドしません）。
 
 ## 方法A: GitHub Actionsで自動ビルド（推奨）
 
-1. このリポジトリをGitHubにプッシュする（タグ `v0.3.2` を付けるとリリースも作られます）。
+1. このリポジトリをGitHubにプッシュする（タグ `v0.3.3` を付けるとリリースも作られます）。
 2. GitHubの「Actions」→「build-exe」が走るのを待つ。
-3. 完了したら「Artifacts」から `Fuseji-0.3.2-win.zip` をダウンロードする。
+3. 完了したら「Artifacts」から `Fuseji-0.3.3-win.zip` をダウンロードする。
 4. 中の `Fuseji.exe` をダブルクリックすれば起動します。Pythonのインストールは不要です。
 
 ## 方法B: 手元のWindows PCでビルドする

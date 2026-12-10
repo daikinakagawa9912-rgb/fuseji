@@ -2,7 +2,7 @@
 
 import pytest
 
-from fuseji.csv_source import CsvDatabase
+from fuseji.csv_source import CsvDatabase, _infer_columns, _looks_date
 from fuseji.sample import SAMPLE_CSVS, create_sample_csvs
 
 
@@ -109,3 +109,59 @@ def test_sample_csv_files_match_code_samples(tmp_path):
     assert {p.name for p in paths} == {"customers.csv", "orders.csv"}
     for path in paths:
         assert path.read_text(encoding="utf-8") == SAMPLE_CSVS[path.name]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "090-1234-5678",
+        "03-1234-5678",
+        "080-1111-2222",
+        "06-6123-4567",
+        "0120-123-456",
+        "0123-12-12",  # 形は日付だが年が0始まり
+    ],
+)
+def test_phone_numbers_are_not_dates(value: str) -> None:
+    assert not _looks_date(value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "2026-01-15",
+        "2026/01/15",
+        "2026-12-31",
+        "2026/1/5",  # ゼロ埋めなし
+        "2024-02-29",  # うるう日
+        " 2026-01-15 ",  # 前後の空白
+    ],
+)
+def test_real_dates_are_dates(value: str) -> None:
+    assert _looks_date(value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "2026-13-01",  # 13月
+        "2026-02-30",  # 存在しない日
+        "2023-02-29",  # うるう年でない
+        "2026-01/15",  # 区切り文字が混在
+        "26-01-15",  # 年が2桁
+        "20260115",  # 区切りなし
+        "2026-01",
+        "",
+    ],
+)
+def test_malformed_dates_are_not_dates(value: str) -> None:
+    assert not _looks_date(value)
+
+
+def test_phone_column_is_not_inferred_as_date() -> None:
+    columns = _infer_columns(
+        ["氏名", "電話番号"],
+        [["山田", "090-1234-5678"], ["佐藤", "03-1234-5678"]],
+    )
+    assert columns[1].type == "TEXT"
+    assert columns[1].is_text

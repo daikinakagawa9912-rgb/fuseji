@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller build for Fuseji 0.3.2 (Windows exe).
+"""PyInstaller build for Fuseji 0.3.3 (Windows exe).
 
 Build on Windows only:
     pip install -r requirements.txt

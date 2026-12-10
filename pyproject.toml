@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fuseji"
-version = "0.3.2"
+version = "0.3.3"
 description = "生成AIに渡す前に、CSVの項目名とデータを伏せ字(トークン)に置き換えるデスクトップアプリ"
 readme = "README.md"
 requires-python = ">=3.11"

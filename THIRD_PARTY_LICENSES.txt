@@ -1,0 +1,20 @@
+Fuseji — Third-Party Licenses
+
+Fusejiの実行ファイル（Fuseji.exe）は、以下のサードパーティ製ソフトウェアを
+含んでいます。各ソフトウェアの利用条件は、それぞれのライセンスに従います。
+
+1. Python
+   - ライセンス: PSF License
+   - https://docs.python.org/3/license.html
+
+2. PySide6 / Shiboken6
+   - ライセンス: GNU Lesser General Public License v3 (LGPLv3)
+   - https://www.qt.io/licensing/
+   - https://code.qt.io/cgit/pyside/pyside-setup.git/tree/LICENSES
+
+3. Qt
+   - ライセンス: GNU Lesser General Public License v3 (LGPLv3)
+   - https://www.qt.io/licensing/
+
+Fuseji自体のソースコードは、MITライセンスの下で公開しています。
+詳しくは同梱のLICENSEをご覧ください。

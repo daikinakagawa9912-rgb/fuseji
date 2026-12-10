@@ -12,6 +12,8 @@
 from __future__ import annotations
 
 import csv
+import re
+from datetime import date
 from pathlib import Path
 
 from .database import VALUE_LIMIT, Column, ColumnValues, Table
@@ -29,11 +31,29 @@ def _looks_numeric(value: str) -> bool:
         return False
 
 
+# 年4桁・月1〜2桁・日1〜2桁で、区切りは "-" か "/" のどちらか一方に揃っていること。
+_DATE_RE = re.compile(r"(\d{4})([-/])(\d{1,2})\2(\d{1,2})")
+
+
 def _looks_date(value: str) -> bool:
-    """YYYY-MM-DD や YYYY/MM/DD のような日付に見えるか。"""
+    """YYYY-MM-DD や YYYY/MM/DD のような日付に見えるか。
+
+    電話番号（090-1234-5678 など）を日付と取り違えないよう、
+    年は4桁かつ0始まりでないこと、区切り文字が揃っていること、
+    実在する年月日であることを確かめる。
+    """
     text = value.strip()
-    parts = text.replace("/", "-").split("-")
-    return len(parts) == 3 and all(p.isdigit() for p in parts)
+    match = _DATE_RE.fullmatch(text)
+    if match is None:
+        return False
+    year, month, day = int(match.group(1)), int(match.group(3)), int(match.group(4))
+    if year < 1000:  # 0123-12-12 のような0始まりの番号を除く
+        return False
+    try:
+        date(year, month, day)
+    except ValueError:  # 2026-13-01 や 2026-02-30 など
+        return False
+    return True
 
 
 def _infer_columns(header: list[str], rows: list[list[str]]) -> list[Column]:

@@ -96,3 +96,13 @@ ruff check .
 ## AIの利用について
 
 企画と方針の選択は作者、設計の詳細、実装、テスト、文書はClaude(Anthropic)が行いました。経緯は[開発ログ](docs/DEVLOG.md)にあります。
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Authors / Committers: [daikinakagawa9912-rgb](https://github.com/daikinakagawa9912-rgb)
+- Reviewers: [daikinakagawa9912-rgb](https://github.com/daikinakagawa9912-rgb)
+- Approvers: [daikinakagawa9912-rgb](https://github.com/daikinakagawa9912-rgb)
+
+プライバシーについて：このプログラムは通信しません。This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.

@@ -1,5 +1,5 @@
 name: build-exe
-# Windows exeを自動ビルドする。タグ（v0.3.2 など）を付けるとリリースにも添付する。
+# Windows exeを自動ビルドする。タグ（v0.3.3 など）を付けるとリリースにも添付する。
 on:
   push:
     tags: ["v*"]
@@ -19,12 +19,12 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m pip install pyinstaller
       - run: pyinstaller fuseji.spec
-      - run: Compress-Archive -Path dist\Fuseji.exe, samples, README.md, BUILD_EXE.md, LICENSE -DestinationPath Fuseji-0.3.2-win.zip
+      - run: Compress-Archive -Path dist\Fuseji.exe, samples, README.md, BUILD_EXE.md, 利用規約.md, THIRD_PARTY_LICENSES.txt -DestinationPath Fuseji-0.3.3-win.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Fuseji-0.3.2-win
-          path: Fuseji-0.3.2-win.zip
+          name: Fuseji-0.3.3-win
+          path: Fuseji-0.3.3-win.zip
       - if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: Fuseji-0.3.2-win.zip
+          files: Fuseji-0.3.3-win.zip

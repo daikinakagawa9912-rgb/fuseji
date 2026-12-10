@@ -112,12 +112,28 @@ def test_warns_when_no_values_are_hidden(window):
     assert "CSVの値は隠していません" in window.hidden_status.text()
 
 
-def test_insert_selected_tables_only(window):
+def test_button_labels(window):
+    assert window.tokenize_button.text() == "伏せ字にする"
+    assert window.restore_button.text() == "元に戻す"
+    assert not hasattr(window, "schema_button")
+
+
+def test_paste_auto_tokenizes(window):
     window.open_sample()
     window.source.clear()
-    window.tree.topLevelItem(1).setSelected(True)
-    window.insert_schema()
-    assert window.source.toPlainText().count("CREATE TABLE") == 1
+    QGuiApplication.clipboard().setText("見本 太郎の注文を教えて")
+    window.source.paste()
+    assert "見本" not in window.hidden.toPlainText()
+    assert "伏せ字にしました" in window.hidden_status.text()
+    # 入力欄のテキスト自体は書き換わらない
+    assert "見本 太郎" in window.source.toPlainText()
+
+
+def test_paste_without_session_does_nothing(window):
+    QGuiApplication.clipboard().setText("見本 太郎の注文を教えて")
+    window.source.paste()
+    assert "見本 太郎" in window.source.toPlainText()
+    assert window.hidden.toPlainText() == ""
 
 
 def test_remove_csv_clears_session(window, monkeypatch):

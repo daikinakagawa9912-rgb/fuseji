@@ -3,7 +3,6 @@
 import pytest
 
 from fuseji.csv_source import CsvDatabase
-from fuseji.database import schema_text
 from fuseji.sample import SAMPLE_CSVS, create_sample_csvs
 
 
@@ -103,18 +102,6 @@ def test_truncation_is_reported(tmp_path, monkeypatch):
     db = CsvDatabase([path])
     loaded = db.read_values("t", ["name"])["name"]
     assert loaded.values == ["A", "B"] and loaded.truncated
-
-
-def test_schema_text_from_csv(csv_dir):
-    db = CsvDatabase(csv_dir)
-    schema = schema_text(db)
-    assert schema.startswith("-- CSV")
-    assert 'CREATE TABLE "customers"' in schema
-    assert '"customer_name" TEXT' in schema
-    assert '"amount" INTEGER' in schema
-    only = schema_text(db, {"orders"})
-    assert "customers" not in only
-    assert "orders" in only
 
 
 def test_sample_csv_files_match_code_samples(tmp_path):

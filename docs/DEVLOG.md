@@ -34,7 +34,7 @@ AIが選択肢を出し、作者が選びました。
 
 ### 途中で見つけて直したこと
 
-- **復元した別名が、次の質問で漏れる**: AIが作った `COL_KTX_001_total` は `email_total` に戻ります。これを追加質問に貼ると、単語単位の照合では `email` が隠れませんでした。`_` も区切りとみなすように変えました。
+- **元に戻した別名が、次の質問で漏れる**: AIが作った `COL_KTX_001_total` は `email_total` に戻ります。これを追加質問に貼ると、単語単位の照合では `email` が隠れませんでした。`_` も区切りとみなすように変えました。
 - **その副作用**: 列名に `number` があると `ROW_NUMBER` まで置き換わります。よく使うSQL関数を除外リストにしました。
 - **文末での範囲外アクセス**: 文末を越えて切り出した文字列が短い語と一致し、例外が出ました。テストで見つかり、文末を越える長さは照合しないようにしました。
 
@@ -48,7 +48,7 @@ AIが選択肢を出し、作者が選びました。
 
 ### Windows 11での確認
 
-作者がWindows 11で起動し、実際の生成AIとの往復も試しました。AIが書き直したSQLの10か所がすべて復元できました。
+作者がWindows 11で起動し、実際の生成AIとの往復も試しました。AIが書き直したSQLの10か所がすべて元に戻せました。
 
 気づきもありました。AIは `orders` という表の名前を見ていないのに、`order_count` という別名を付けました。質問文の「注文件数」から読み取ったためです。名前とデータを隠しても、質問文に書いた業務の内容は伝わります。
 
@@ -99,13 +99,13 @@ OneDriveの中に展開されていたこともわかり、ライブラリの置
 
 - DB接続のコード（`servers.py`、`connect_dialog.py`、SQLite読み込み）を外し、CSV読み込みを `csv_source.py` にまとめた。SQLAlchemyなどのDB用ライブラリも外し、依存はPySide6だけにした。
 - 列の型は値から推測する。空でない値がすべて数値・日付に見える列は数値・日付列、それ以外は文字列列とした。データがない列は文字列として扱う。
-- トークン化・復元の仕組み（`tokenizer.py`、`vault.py`）と画面の流れは変えていない。対応表はメモリのみ、という方針も維持した。
+- 伏せ字にする・元に戻すの仕組み（`tokenizer.py`、`vault.py`）と画面の流れは変えていない。対応表はメモリのみ、という方針も維持した。
 - サンプルはSQLiteの作成からCSVファイル（`samples/customers.csv`、`samples/orders.csv`）に変えた。
 - exe化はPyInstallerで行う。`fuseji.spec` と `BUILD_EXE.md`、GitHub ActionsでのWindows自動ビルド（`.github/workflows/build-exe.yml`）を用意した。Linux上ではexe自体はビルドしない。
 
 ### 確認の範囲
 
-- CSV読み込みとトークン化・復元の単体テストを追加し、pytestで確認した（画面テストはPySide6がない環境ではスキップ）。
+- CSV読み込みと伏せ字にする・元に戻すの単体テストを追加し、pytestで確認した（画面テストはPySide6がない環境ではスキップ）。
 - Windowsでのexeの実ビルドと起動確認は未実施。GitHub Actionsでのビルド結果を確認する必要がある。
 - BOOTHの価格は未決定。掲載文の下書きは `booth/` に用意した。
 
@@ -114,3 +114,10 @@ OneDriveの中に展開されていたこともわかり、ライブラリの置
 - v0.3.0 の exe をWindowsで開くと `ImportError: attempted relative import with no known parent package` が出た。原因は `fuseji.spec` が `src/fuseji/__main__.py` をエントリーポイントにしており、PyInstaller がこれを親パッケージなしのトップレベルスクリプトとして実行するため、`from .app import main` が失敗していた。
 - `__main__.py` を修正し、相対インポートに失敗した場合は `from fuseji.app import main` にフォールバックするようにした。`python -m fuseji`（run.bat / run.sh）でも exe でも動く。
 - スクリプトとして実行した場合（`PYTHONPATH=src python src/fuseji/__main__.py`、offscreen）でも起動することを確認した。pytest も再実行して確認した。
+
+## 2026-12-09: v0.3.2 — 「テーブル定義を挿入」を削除し、貼り付けで自動伏せ字化
+
+- 「テーブル定義を挿入」ボタンと `insert_schema` を削除した。`database.py` の `schema_text` と、それを使っていたテストも削除した。
+- ボタンの表示を「トークン化」→「伏せ字にする」、「復元」→「元に戻す」に変えた。件数メッセージも「○か所を伏せ字にしました」「○か所を元に戻しました」にした。内部のメソッド名（`tokenize`、`restore` など）は変えていない。
+- 「元の文」にペーストすると、直後に自動で伏せ字化するようにした。`QPlainTextEdit` をサブクラス化（`PasteEditor`）して `paste()` をオーバーライドし、Ctrl+V / Shift+Insert / 右クリックメニューの「貼り付け」をすべて拾う。CSV未登録のときは何もしない。
+- バージョンを 0.3.2 に上げた。pytest と ruff で確認した。

@@ -3,7 +3,6 @@
 import pytest
 
 from fuseji.csv_source import CsvDatabase
-from fuseji.database import schema_text
 from fuseji.sample import SAMPLE_QUESTION, create_sample_csvs
 from fuseji.session import Session
 
@@ -21,16 +20,6 @@ def test_sample_question_roundtrip(session):
     for secret in ("customer", "order", "email", "amount", "見本", "taro"):
         assert secret not in hidden
     assert session.restore(hidden).text == SAMPLE_QUESTION
-
-
-def test_schema_roundtrip_hides_every_name(session):
-    schema = schema_text(session.database)
-    hidden = session.tokenize(schema).text
-    for table in session.database.tables:
-        for name in [table.name, *(c.name for c in table.columns)]:
-            assert f'"{name}"' not in hidden
-    assert "CREATE TABLE" in hidden
-    assert session.restore(hidden).text == schema
 
 
 def test_every_text_value_is_hidden(session):
